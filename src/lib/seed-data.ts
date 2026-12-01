@@ -647,6 +647,19 @@ function generateSnapshotsForSpec(
   return { snapshots, nextSnapId: snapId };
 }
 
+const GENRE_IMAGES: Record<string, string> = {
+  RPG: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=600&auto=format&fit=crop&q=80',
+  Roleplay: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=600&auto=format&fit=crop&q=80',
+  Simulation: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&auto=format&fit=crop&q=80',
+  Shooter: 'https://images.unsplash.com/photo-1542751110-97427bbecf20?w=600&auto=format&fit=crop&q=80',
+  Survival: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=600&auto=format&fit=crop&q=80',
+  Strategy: 'https://images.unsplash.com/photo-1612287233002-91d0bc5367f0?w=600&auto=format&fit=crop&q=80',
+  Horror: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=600&auto=format&fit=crop&q=80',
+  Fighting: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=600&auto=format&fit=crop&q=80',
+  'Obby & Platformer': 'https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?w=600&auto=format&fit=crop&q=80',
+  Adventure: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80',
+};
+
 export function buildSeedBundle(nowMs: number = Date.now()): SeedBundle {
   const games: GameRecord[] = [];
   const snapshots: GameSnapshot[] = [];
@@ -654,6 +667,7 @@ export function buildSeedBundle(nowMs: number = Date.now()): SeedBundle {
 
   SEED_SPECS.forEach((spec, idx) => {
     const id = idx + 1;
+    const imgUrl = GENRE_IMAGES[spec.genre] ?? GENRE_IMAGES['RPG'];
     games.push({
       id,
       universeId: spec.universeId,
@@ -671,8 +685,8 @@ export function buildSeedBundle(nowMs: number = Date.now()): SeedBundle {
       likes: spec.likes,
       dislikes: spec.dislikes,
       maxPlayers: spec.maxPlayers,
-      iconUrl: null,
-      thumbnailUrl: null,
+      iconUrl: imgUrl,
+      thumbnailUrl: imgUrl,
       robloxUrl: `https://www.roblox.com/games/${spec.rootPlaceId}`,
       createdAt: new Date(nowMs - spec.createdDaysAgo * 24 * 3600_000).toISOString(),
       updatedAt: new Date(nowMs - spec.updatedDaysAgo * 24 * 3600_000).toISOString(),

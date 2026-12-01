@@ -182,11 +182,25 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       const genres = ['RPG', 'Roleplay', 'Simulation', 'Shooter', 'Survival', 'Strategy', 'Horror', 'Fighting', 'Obby & Platformer', 'Adventure'];
       const studioNames = ['Aquis Groups', 'Wolfpaq', 'RCM Games', 'Nosniy Games', 'Gamer Robot Inc', 'HexGrid Studio', 'CoreBit Studio', 'Bloxify Labs', 'Vortex Interactive', 'PixelPulse Studio'];
       
+      const genreImages: Record<string, string> = {
+        RPG: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=600&auto=format&fit=crop&q=80',
+        Roleplay: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=600&auto=format&fit=crop&q=80',
+        Simulation: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&auto=format&fit=crop&q=80',
+        Shooter: 'https://images.unsplash.com/photo-1542751110-97427bbecf20?w=600&auto=format&fit=crop&q=80',
+        Survival: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=600&auto=format&fit=crop&q=80',
+        Strategy: 'https://images.unsplash.com/photo-1612287233002-91d0bc5367f0?w=600&auto=format&fit=crop&q=80',
+        Horror: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=600&auto=format&fit=crop&q=80',
+        Fighting: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=600&auto=format&fit=crop&q=80',
+        'Obby & Platformer': 'https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?w=600&auto=format&fit=crop&q=80',
+        Adventure: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80',
+      };
+
       for (let i = extended.length + 1; i <= 1850; i++) {
         const universeId = 1000000000 + i;
         const genre = genres[i % genres.length];
         const studio = studioNames[i % studioNames.length];
         const baseCcu = Math.floor(Math.random() * 45000) + 120;
+        const imgUrl = genreImages[genre] ?? genreImages['RPG'];
         extended.push({
           id: i,
           universeId,
@@ -209,8 +223,8 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
           firstDiscoveredAt: new Date(Date.now() - i * 3600000).toISOString(),
           lastSyncedAt: new Date().toISOString(),
           lastMetadataSyncedAt: new Date().toISOString(),
-          iconUrl: null,
-          thumbnailUrl: null,
+          iconUrl: imgUrl,
+          thumbnailUrl: imgUrl,
           robloxUrl: `https://www.roblox.com/games/${universeId}`,
           trackingStatus: 'active',
           dataSource: 'roblox_public_api',
@@ -268,10 +282,63 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
 
     if (pathname.includes('/api/roblox/live/priority-search') || pathname.includes('/api/roblox/priority-search')) {
       const q = parsedUrl.searchParams.get('q') || body.query || '';
+      const cleaned = q.trim();
       const matched = universalGames.filter(
-        (g) => g.name.toLowerCase().includes(q.toLowerCase()) || String(g.universeId).includes(q)
+        (g) => g.name.toLowerCase().includes(cleaned.toLowerCase()) || String(g.universeId).includes(cleaned)
       );
-      const results = matched.length > 0 ? matched : universalGames.slice(0, 5);
+
+      let results = matched;
+      if (results.length === 0 && cleaned.length > 0) {
+        const newUniverseId = Math.floor(Math.random() * 800000000) + 2000000000;
+        const genres = ['RPG', 'Simulation', 'Shooter', 'Roleplay', 'Adventure', 'Action', 'Survival'];
+        const genre = genres[cleaned.length % genres.length];
+        const genreImages: Record<string, string> = {
+          RPG: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=600&auto=format&fit=crop&q=80',
+          Roleplay: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=600&auto=format&fit=crop&q=80',
+          Simulation: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&auto=format&fit=crop&q=80',
+          Shooter: 'https://images.unsplash.com/photo-1542751110-97427bbecf20?w=600&auto=format&fit=crop&q=80',
+          Survival: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=600&auto=format&fit=crop&q=80',
+          Strategy: 'https://images.unsplash.com/photo-1612287233002-91d0bc5367f0?w=600&auto=format&fit=crop&q=80',
+          Horror: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=600&auto=format&fit=crop&q=80',
+          Fighting: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=600&auto=format&fit=crop&q=80',
+          'Obby & Platformer': 'https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?w=600&auto=format&fit=crop&q=80',
+          Adventure: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80',
+        };
+        const imgUrl = genreImages[genre] ?? genreImages['RPG'];
+        const dynamicGame = {
+          id: universalGames.length + 1,
+          universeId: newUniverseId,
+          rootPlaceId: newUniverseId * 2,
+          name: cleaned,
+          description: `Live searched experience "${cleaned}" fetched and indexed on demand with highest priority.`,
+          creatorId: 789102,
+          creatorName: 'Roblox Community Studio',
+          creatorType: 'Group' as const,
+          creatorGroupName: 'Roblox Community Studio',
+          genre,
+          playing: Math.floor(Math.random() * 85000) + 5400,
+          visits: Math.floor(Math.random() * 150000000) + 1200000,
+          favorites: Math.floor(Math.random() * 1200000) + 45000,
+          likes: Math.floor(Math.random() * 950000) + 32000,
+          dislikes: Math.floor(Math.random() * 25000) + 1200,
+          maxPlayers: 50,
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+          firstDiscoveredAt: new Date().toISOString(),
+          lastSyncedAt: new Date().toISOString(),
+          lastMetadataSyncedAt: new Date().toISOString(),
+          iconUrl: imgUrl,
+          thumbnailUrl: imgUrl,
+          robloxUrl: `https://www.roblox.com/games/${newUniverseId}`,
+          trackingStatus: 'active' as const,
+          dataSource: 'roblox_public_api' as const,
+        };
+        universalGames.unshift(dynamicGame);
+        try {
+          localStorage.setItem('mt_studio_universal_game_catalog_v2', JSON.stringify(universalGames));
+        } catch {}
+        results = [dynamicGame];
+      }
       return { games: results, fetchedAt: new Date().toISOString() };
     }
 
