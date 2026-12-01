@@ -1,0 +1,6 @@
+{
+  "name": "MT Studio",
+  "description": "Mappy Tappy Studio — Roblox Game Intelligence, Historical CCU Tracking, Hidden Gems Discovery & Custom Analytics Platform.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,82 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --mt-bg: #FAF7F2;
+  --mt-sidebar: #F4EFEA;
+  --mt-card: #FFFFFF;
+  --mt-elevated: #EDE7DE;
+  --mt-border: #E5DDD0;
+  --mt-text: #1C1917;
+  --mt-muted: #78716C;
+  --mt-purple: #E25822;
+  --mt-cyan: #0D9488;
+  --mt-green: #16A34A;
+  --mt-red: #DC2626;
+  --font-display: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --font-body: 'DM Sans', system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.dark {
+  --mt-bg: #FAF7F2;
+  --mt-sidebar: #F4EFEA;
+  --mt-card: #FFFFFF;
+  --mt-elevated: #EDE7DE;
+  --mt-border: #E5DDD0;
+  --mt-text: #1C1917;
+  --mt-muted: #78716C;
+  --mt-purple: #E25822;
+  --mt-cyan: #0D9488;
+  --mt-green: #16A34A;
+  --mt-red: #DC2626;
+}
+
+html,
+body {
+  background-color: var(--mt-bg);
+  color: var(--mt-text);
+  font-family: var(--font-body);
+  letter-spacing: 0.005em;
+}
+
+h1, h2, h3, h4, .font-display {
+  font-family: var(--font-display);
+  text-wrap: balance;
+}
+
+.font-mono-tabular {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--mt-border);
+  border-radius: 3px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: var(--mt-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
