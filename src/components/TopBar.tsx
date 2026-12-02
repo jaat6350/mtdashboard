@@ -29,11 +29,14 @@ const SECTION_LABELS: Record<string, string> = {
   'recently-viewed': 'Recently Viewed',
   settings: 'Settings',
   'game-detail': 'Game Research',
+  scouts: 'Scout Operations',
 };
 
 export const TopBar: React.FC<TopBarProps> = ({ onOpenMobileNav }) => {
   const {
     user,
+    scoutUser,
+    isLeadScout,
     games,
     notifications,
     activeSection,
@@ -349,7 +352,41 @@ export const TopBar: React.FC<TopBarProps> = ({ onOpenMobileNav }) => {
         </div>
 
         {/* Account */}
-        {user?.mode === 'preview' ? (
+        {scoutUser ? (
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => isLeadScout && navigateTo('scouts')}
+              title={isLeadScout ? 'Open Scout Operations' : 'Active Scout Session'}
+              className={`hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-[var(--mt-border)] bg-[var(--mt-elevated)]/60 text-xs transition-colors ${
+                isLeadScout
+                  ? 'hover:border-[var(--mt-purple)] cursor-pointer'
+                  : 'cursor-default'
+              }`}
+            >
+              <span
+                className={`w-2 h-2 rounded-full ${
+                  isLeadScout ? 'bg-[var(--mt-purple)]' : 'bg-[var(--mt-green)]'
+                }`}
+              />
+              <span className="font-semibold text-[var(--mt-text)]">
+                {scoutUser.displayName || scoutUser.username}
+              </span>
+              <span className="text-[10px] text-[var(--mt-muted)] font-mono capitalize">
+                {isLeadScout ? 'Lead Scout' : scoutUser.role.replace('_', ' ')}
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={logout}
+              aria-label="Sign out"
+              title="Sign out of Scout Terminal"
+              className="w-9 h-9 rounded-lg border border-[var(--mt-border)] bg-[var(--mt-elevated)] flex items-center justify-center text-[var(--mt-muted)] hover:text-[var(--mt-text)] transition-colors"
+            >
+              <LogOut className="w-4 h-4" />
+            </button>
+          </div>
+        ) : user?.mode === 'preview' ? (
           <button
             type="button"
             onClick={signInWithGoogle}

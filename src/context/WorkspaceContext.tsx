@@ -22,6 +22,8 @@ import type {
   RobloxDeepDetails,
   SavedComparisonRecord,
   SavedFilterConfig,
+  ScoutAccount,
+  ScoutActivity,
   SortRule,
   UserPreferences,
   WatchlistEntry,
@@ -114,6 +116,40 @@ interface WorkspaceContextValue {
     page: number,
     pageSize: number
   ) => Promise<{ totalMatches: number; items: EnrichedGame[] } | null>;
+  // Scout Operations & Surveillance
+  scoutUser: ScoutAccount | null;
+  isLeadScout: boolean;
+  scouts: ScoutAccount[];
+  scoutActivities: ScoutActivity[];
+  scoutLoading: boolean;
+  loginAsScout: (username: string, password: string) => Promise<{ success: boolean; error?: string }>;
+  logoutScout: () => Promise<void>;
+  fetchScouts: () => Promise<void>;
+  createScout: (params: {
+    username: string;
+    password: string;
+    displayName: string;
+    role?: ScoutAccount['role'];
+    notes?: string;
+  }) => Promise<{ success: boolean; error?: string }>;
+  updateScout: (
+    id: number,
+    params: {
+      username?: string;
+      password?: string;
+      displayName?: string;
+      role?: ScoutAccount['role'];
+      status?: 'active' | 'suspended';
+      notes?: string;
+    }
+  ) => Promise<{ success: boolean; error?: string }>;
+  deleteScout: (id: number) => Promise<{ success: boolean; error?: string }>;
+  fetchScoutActivities: (params?: { username?: string; actionType?: string; limit?: number }) => Promise<void>;
+  logScoutActivity: (
+    actionType: ScoutActivity['actionType'],
+    actionSummary: string,
+    details?: Record<string, unknown>
+  ) => Promise<void>;
 }
 
 const WorkspaceContext = createContext<WorkspaceContextValue | null>(null);
@@ -150,6 +186,28 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   const [activeSection, setActiveSection] = useState<NavSection>('overview');
   const [selectedUniverseId, setSelectedUniverseId] = useState<number | null>(null);
   const [compareGameIds, setCompareGameIds] = useState<number[]>([]);
+
+  // Scout account and surveillance state
+  const [scoutUser, setScoutUser] = useState<ScoutAccount | null>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const stored = localStorage.getItem('mt_studio_current_scout_v1');
+        if (stored) return JSON.parse(stored);
+      } catch {}
+    }
+    return null;
+  });
+  const [scouts, setScouts] = useState<ScoutAccount[]>([]);
+  const [scoutActivities, setScoutActivities] = useState<ScoutActivity[]>([]);
+  const [scoutLoading, setScoutLoading] = useState<boolean>(false);
+
+  const isLeadScout = useMemo(() => {
+    return (
+      scoutUser?.username?.trim().toLowerCase() === 'youroyyy' ||
+      scoutUser?.isMaster === true ||
+      scoutUser?.role === 'lead_scout'
+    );
+  }, [scoutUser]);
 
   const tokenRef = useRef<string | null>(null);
   tokenRef.current = idToken;
@@ -399,6 +457,181 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       pathname.includes('/api/roblox/snapshot-all')
     ) {
       return { success: true, count: universalGames.length, fetchedAt: new Date().toISOString() };
+    }
+
+    if (pathname.startsWith('/api/scouts')) {
+      const getStoredScouts = (): ScoutAccount[] => {
+        try {
+          const raw = localStorage.getItem('mt_studio_scout_accounts_v1');
+          if (raw) return JSON.parse(raw);
+        } catch {}
+        const defaultMaster: ScoutAccount = {
+          id: 1,
+          username: 'Youroyyy',
+          password: 'Aditya123j90',
+          displayName: 'Youroyyy (Lead Scout)',
+          role: 'lead_scout',
+          isMaster: true,
+          status: 'active',
+          notes: 'Master administrator & Head of Roblox Intelligence Scouting',
+          lastLoginAt: new Date().toISOString(),
+          createdBy: 'system',
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        try {
+          localStorage.setItem('mt_studio_scout_accounts_v1', JSON.stringify([defaultMaster]));
+        } catch {}
+        return [defaultMaster];
+      };
+
+      const getStoredActivities = (): ScoutActivity[] => {
+        try {
+          const raw = localStorage.getItem('mt_studio_scout_activities_v1');
+          if (raw) return JSON.parse(raw);
+        } catch {}
+        const defaultActivity: ScoutActivity = {
+          id: 1,
+          scoutId: 1,
+          username: 'Youroyyy',
+          actionType: 'login',
+          actionSummary: 'Master scout terminal initialized for Youroyyy',
+          details: {},
+          createdAt: new Date().toISOString(),
+        };
+        try {
+          localStorage.setItem('mt_studio_scout_activities_v1', JSON.stringify([defaultActivity]));
+        } catch {}
+        return [defaultActivity];
+      };
+
+      if (pathname.includes('/api/scouts/login')) {
+        const usernameInput = String(body.username || '').trim();
+        const passwordInput = String(body.password || '').trim();
+        const accounts = getStoredScouts();
+        const found = accounts.find(
+          (a) => a.username.toLowerCase() === usernameInput.toLowerCase()
+        );
+        if (!found || found.password !== passwordInput) {
+          throw new Error('Invalid scout username or password.');
+        }
+        if (found.status === 'suspended') {
+          throw new Error('This scout terminal account is suspended. Contact Youroyyy.');
+        }
+        found.lastLoginAt = new Date().toISOString();
+        try {
+          localStorage.setItem('mt_studio_scout_accounts_v1', JSON.stringify(accounts));
+        } catch {}
+        return { success: true, scout: found };
+      }
+
+      if (pathname === '/api/scouts/activities') {
+        const all = getStoredActivities();
+        const scoutFilter = parsedUrl.searchParams.get('username');
+        const actionFilter = parsedUrl.searchParams.get('actionType');
+        let filtered = all;
+        if (scoutFilter && scoutFilter !== 'all') {
+          filtered = filtered.filter(
+            (a) => a.username.toLowerCase() === scoutFilter.toLowerCase()
+          );
+        }
+        if (actionFilter && actionFilter !== 'all') {
+          filtered = filtered.filter((a) => a.actionType === actionFilter);
+        }
+        return { activities: filtered };
+      }
+
+      if (pathname === '/api/scouts/activity') {
+        const all = getStoredActivities();
+        const newAct: ScoutActivity = {
+          id: Date.now(),
+          username: String(body.username || 'unknown'),
+          actionType: body.actionType || 'view_game',
+          actionSummary: String(body.actionSummary || ''),
+          details: body.details || {},
+          createdAt: new Date().toISOString(),
+        };
+        all.unshift(newAct);
+        try {
+          localStorage.setItem('mt_studio_scout_activities_v1', JSON.stringify(all.slice(0, 500)));
+        } catch {}
+        return { success: true, activity: newAct };
+      }
+
+      if (pathname === '/api/scouts' && (method === 'GET' || !method)) {
+        return { scouts: getStoredScouts() };
+      }
+
+      if (pathname === '/api/scouts' && method === 'POST') {
+        const accounts = getStoredScouts();
+        const username = String(body.username || '').trim();
+        const password = String(body.password || '').trim();
+        const displayName = String(body.displayName || username).trim();
+        const role = body.role || 'scout';
+        const notes = body.notes ? String(body.notes).trim() : null;
+        if (!username || !password) throw new Error('Username and password are required.');
+        if (accounts.some((a) => a.username.toLowerCase() === username.toLowerCase())) {
+          throw new Error(`Username "${username}" is already taken.`);
+        }
+        const newScout: ScoutAccount = {
+          id: Date.now(),
+          username,
+          password,
+          displayName,
+          role,
+          isMaster: false,
+          status: 'active',
+          notes,
+          lastLoginAt: null,
+          createdBy: String(body.requestedBy || 'Youroyyy'),
+          createdAt: new Date().toISOString(),
+          updatedAt: new Date().toISOString(),
+        };
+        accounts.push(newScout);
+        try {
+          localStorage.setItem('mt_studio_scout_accounts_v1', JSON.stringify(accounts));
+        } catch {}
+        return { success: true, scout: newScout };
+      }
+
+      if (pathname.startsWith('/api/scouts/') && method === 'PUT') {
+        const id = Number(pathname.split('/').pop());
+        const accounts = getStoredScouts();
+        const idx = accounts.findIndex((a) => a.id === id);
+        if (idx === -1) throw new Error('Scout account not found');
+        const existing = accounts[idx];
+        if (body.username && body.username.trim().toLowerCase() !== existing.username.toLowerCase()) {
+          if (accounts.some((a) => a.id !== id && a.username.toLowerCase() === body.username.trim().toLowerCase())) {
+            throw new Error(`Username "${body.username}" is already taken.`);
+          }
+          existing.username = body.username.trim();
+        }
+        if (body.password) existing.password = body.password.trim();
+        if (body.displayName) existing.displayName = body.displayName.trim();
+        if (body.role && !existing.isMaster) existing.role = body.role;
+        if (body.status && !existing.isMaster) existing.status = body.status;
+        if (body.notes !== undefined) existing.notes = body.notes ? body.notes.trim() : null;
+        existing.updatedAt = new Date().toISOString();
+        accounts[idx] = existing;
+        try {
+          localStorage.setItem('mt_studio_scout_accounts_v1', JSON.stringify(accounts));
+        } catch {}
+        return { success: true, scout: existing };
+      }
+
+      if (pathname.startsWith('/api/scouts/') && method === 'DELETE') {
+        const id = Number(pathname.split('/').pop());
+        let accounts = getStoredScouts();
+        const found = accounts.find((a) => a.id === id);
+        if (found?.isMaster || found?.username.toLowerCase() === 'youroyyy') {
+          throw new Error('The master Lead Scout account (Youroyyy) cannot be deleted.');
+        }
+        accounts = accounts.filter((a) => a.id !== id);
+        try {
+          localStorage.setItem('mt_studio_scout_accounts_v1', JSON.stringify(accounts));
+        } catch {}
+        return { success: true };
+      }
     }
 
     if (pathname.includes('/api/analyze/query')) {
@@ -780,12 +1013,30 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, [fetchAuthenticatedBootstrap]);
 
   useEffect(() => {
-    if (!authLoading && !firebaseUser && previewMode && games.length === 0 && !dataLoading) {
+    if (!authLoading && !firebaseUser && !scoutUser && previewMode && games.length === 0 && !dataLoading) {
       void loadPreviewDataset();
     }
-  }, [authLoading, firebaseUser, previewMode, games.length, dataLoading, loadPreviewDataset]);
+  }, [authLoading, firebaseUser, scoutUser, previewMode, games.length, dataLoading, loadPreviewDataset]);
+
+  useEffect(() => {
+    if (scoutUser && games.length === 0 && !dataLoading) {
+      void loadPreviewDataset();
+      if (scoutUser.username.toLowerCase() === 'youroyyy' || scoutUser.isMaster) {
+        void fetchScouts();
+        void fetchScoutActivities();
+      }
+    }
+  }, [scoutUser, games.length, dataLoading, loadPreviewDataset]);
 
   const user: WorkspaceUser | null = useMemo(() => {
+    if (scoutUser) {
+      return {
+        uid: `scout-${scoutUser.id}`,
+        email: `${scoutUser.username.toLowerCase()}@mtstudio.internal`,
+        name: scoutUser.displayName || scoutUser.username,
+        mode: 'authenticated',
+      };
+    }
     if (firebaseUser) {
       return {
         uid: firebaseUser.uid,
@@ -803,7 +1054,7 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       };
     }
     return null;
-  }, [firebaseUser, previewMode]);
+  }, [scoutUser, firebaseUser, previewMode]);
 
   const signInWithGoogle = useCallback(async () => {
     setError(null);
@@ -819,13 +1070,246 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
   }, []);
 
   const logout = useCallback(async () => {
+    try {
+      localStorage.removeItem('mt_studio_current_scout_v1');
+    } catch {}
+    setScoutUser(null);
     if (firebaseUser) {
       await signOut(auth);
     }
     setPreviewMode(false);
     setGames([]);
     setIdToken(null);
+    setActiveSection('overview');
   }, [firebaseUser]);
+
+  const logoutScout = useCallback(async () => {
+    await logout();
+  }, [logout]);
+
+  const logScoutActivity = useCallback(
+    async (
+      actionType: ScoutActivity['actionType'],
+      actionSummary: string,
+      details?: Record<string, unknown>
+    ) => {
+      const username = scoutUser?.username || 'Youroyyy';
+      try {
+        await resilientFetch('/api/scouts/activity', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            username,
+            actionType,
+            actionSummary,
+            details: details ?? {},
+          }),
+        });
+      } catch (err) {
+        console.warn('Failed to log scout activity:', err);
+      }
+    },
+    [scoutUser, resilientFetch]
+  );
+
+  const fetchScouts = useCallback(async () => {
+    if (!scoutUser) return;
+    setScoutLoading(true);
+    try {
+      const res = (await resilientFetch(`/api/scouts?scoutUser=${encodeURIComponent(scoutUser.username)}`)) as {
+        scouts?: ScoutAccount[];
+      };
+      if (Array.isArray(res?.scouts)) {
+        setScouts(res.scouts);
+      }
+    } catch (err) {
+      console.error('Failed to fetch scouts:', err);
+    } finally {
+      setScoutLoading(false);
+    }
+  }, [scoutUser, resilientFetch]);
+
+  const fetchScoutActivities = useCallback(
+    async (params?: { username?: string; actionType?: string; limit?: number }) => {
+      try {
+        const queryParams = new URLSearchParams();
+        if (params?.username) queryParams.set('username', params.username);
+        if (params?.actionType) queryParams.set('actionType', params.actionType);
+        if (params?.limit) queryParams.set('limit', String(params.limit));
+        const res = (await resilientFetch(`/api/scouts/activities?${queryParams.toString()}`)) as {
+          activities?: ScoutActivity[];
+        };
+        if (Array.isArray(res?.activities)) {
+          setScoutActivities(res.activities);
+        }
+      } catch (err) {
+        console.error('Failed to fetch scout activities:', err);
+      }
+    },
+    [resilientFetch]
+  );
+
+  const loginAsScout = useCallback(
+    async (usernameInput: string, passwordInput: string): Promise<{ success: boolean; error?: string }> => {
+      setError(null);
+      try {
+        const res = (await resilientFetch('/api/scouts/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: usernameInput, password: passwordInput }),
+        })) as { success: boolean; scout?: ScoutAccount; error?: string };
+
+        if (!res.success || !res.scout) {
+          const errMsg = res.error || 'Invalid scout username or password.';
+          setError(errMsg);
+          return { success: false, error: errMsg };
+        }
+
+        const authenticatedScout = res.scout;
+        setScoutUser(authenticatedScout);
+        try {
+          localStorage.setItem('mt_studio_current_scout_v1', JSON.stringify(authenticatedScout));
+        } catch {}
+
+        setAuthLoading(false);
+        setPreviewMode(false);
+
+        // Immediately load live Roblox dataset
+        void loadPreviewDataset();
+
+        // If master lead scout, fetch scout roster and surveillance activities
+        if (
+          authenticatedScout.username.toLowerCase() === 'youroyyy' ||
+          authenticatedScout.isMaster
+        ) {
+          try {
+            const scRes = (await resilientFetch(
+              `/api/scouts?scoutUser=${encodeURIComponent(authenticatedScout.username)}`
+            )) as { scouts?: ScoutAccount[] };
+            if (Array.isArray(scRes?.scouts)) setScouts(scRes.scouts);
+
+            const actRes = (await resilientFetch('/api/scouts/activities')) as {
+              activities?: ScoutActivity[];
+            };
+            if (Array.isArray(actRes?.activities)) setScoutActivities(actRes.activities);
+          } catch {}
+        }
+
+        return { success: true };
+      } catch (err) {
+        const errMsg = err instanceof Error ? err.message : 'Login failed. Please check credentials.';
+        setError(errMsg);
+        return { success: false, error: errMsg };
+      }
+    },
+    [resilientFetch, loadPreviewDataset]
+  );
+
+  const createScout = useCallback(
+    async (params: {
+      username: string;
+      password: string;
+      displayName: string;
+      role?: ScoutAccount['role'];
+      notes?: string;
+    }): Promise<{ success: boolean; error?: string }> => {
+      try {
+        const res = (await resilientFetch('/api/scouts', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...params,
+            requestedBy: scoutUser?.username || 'Youroyyy',
+          }),
+        })) as { success: boolean; scout?: ScoutAccount; error?: string };
+
+        if (!res.success || !res.scout) {
+          return { success: false, error: res.error || 'Failed to create scout account.' };
+        }
+
+        setScouts((prev) => [res.scout!, ...prev.filter((s) => s.id !== res.scout!.id)]);
+        void fetchScoutActivities();
+        return { success: true };
+      } catch (err) {
+        return {
+          success: false,
+          error: err instanceof Error ? err.message : 'Failed to create scout account.',
+        };
+      }
+    },
+    [scoutUser, resilientFetch, fetchScoutActivities]
+  );
+
+  const updateScout = useCallback(
+    async (
+      id: number,
+      params: {
+        username?: string;
+        password?: string;
+        displayName?: string;
+        role?: ScoutAccount['role'];
+        status?: 'active' | 'suspended';
+        notes?: string;
+      }
+    ): Promise<{ success: boolean; error?: string }> => {
+      try {
+        const res = (await resilientFetch(`/api/scouts/${id}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...params,
+            updatedBy: scoutUser?.username || 'Youroyyy',
+          }),
+        })) as { success: boolean; scout?: ScoutAccount; error?: string };
+
+        if (!res.success || !res.scout) {
+          return { success: false, error: res.error || 'Failed to update scout account.' };
+        }
+
+        setScouts((prev) => prev.map((s) => (s.id === id ? res.scout! : s)));
+        if (scoutUser?.id === id) {
+          setScoutUser(res.scout);
+          try {
+            localStorage.setItem('mt_studio_current_scout_v1', JSON.stringify(res.scout));
+          } catch {}
+        }
+        void fetchScoutActivities();
+        return { success: true };
+      } catch (err) {
+        return {
+          success: false,
+          error: err instanceof Error ? err.message : 'Failed to update scout account.',
+        };
+      }
+    },
+    [scoutUser, resilientFetch, fetchScoutActivities]
+  );
+
+  const deleteScout = useCallback(
+    async (id: number): Promise<{ success: boolean; error?: string }> => {
+      try {
+        const res = (await resilientFetch(`/api/scouts/${id}`, {
+          method: 'DELETE',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ requestedBy: scoutUser?.username || 'Youroyyy' }),
+        })) as { success: boolean; error?: string };
+
+        if (!res.success) {
+          return { success: false, error: res.error || 'Failed to delete scout account.' };
+        }
+
+        setScouts((prev) => prev.filter((s) => s.id !== id));
+        void fetchScoutActivities();
+        return { success: true };
+      } catch (err) {
+        return {
+          success: false,
+          error: err instanceof Error ? err.message : 'Failed to delete scout account.',
+        };
+      }
+    },
+    [scoutUser, resilientFetch, fetchScoutActivities]
+  );
 
   const navigateTo = useCallback(
     (section: NavSection, universeId?: number | null) => {
@@ -1625,6 +2109,19 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       refreshAllSnapshots,
       fetchGameDeepDetails,
       apiQueryAnalyze,
+      scoutUser,
+      isLeadScout,
+      scouts,
+      scoutActivities,
+      scoutLoading,
+      loginAsScout,
+      logoutScout,
+      fetchScouts,
+      createScout,
+      updateScout,
+      deleteScout,
+      fetchScoutActivities,
+      logScoutActivity,
     }),
     [
       authLoading,
@@ -1675,6 +2172,19 @@ export const WorkspaceProvider: React.FC<{ children: React.ReactNode }> = ({ chi
       refreshAllSnapshots,
       fetchGameDeepDetails,
       apiQueryAnalyze,
+      scoutUser,
+      isLeadScout,
+      scouts,
+      scoutActivities,
+      scoutLoading,
+      loginAsScout,
+      logoutScout,
+      fetchScouts,
+      createScout,
+      updateScout,
+      deleteScout,
+      fetchScoutActivities,
+      logScoutActivity,
     ]
   );
 

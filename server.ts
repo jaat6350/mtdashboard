@@ -46,6 +46,18 @@ import {
 import { evaluateFilterGroup, sortEnrichedGames } from './src/lib/analytics.ts';
 import type { AlertType, FilterGroup, SortRule, UserPreferences } from './src/types/mt.ts';
 
+import {
+  authenticateScout,
+  createScoutAccount,
+  deleteScoutAccount,
+  ensureMasterScoutSeeded,
+  getAllScouts,
+  getScoutActivities,
+  recordScoutActivity,
+  updateScoutAccount,
+  MASTER_USERNAME,
+} from './src/db/scouts.ts';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
@@ -55,8 +67,145 @@ async function startServer() {
 
   app.use(express.json({ limit: '2mb' }));
 
+  // Initialize master Scout terminal account
+  void ensureMasterScoutSeeded().catch((err) => {
+    console.warn('Master scout initial seed warning:', err instanceof Error ? err.message : err);
+  });
+
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', service: 'mt-studio', timestamp: new Date().toISOString() });
+  });
+
+  // Helper to extract caller username from scout auth header
+  const getScoutUsername = (req: express.Request): string => {
+    const headerUser = (req.headers['x-scout-user'] || req.headers['x-scout-username']) as string;
+    if (headerUser && typeof headerUser === 'string') return headerUser.trim();
+    const authHeader = req.headers.authorization;
+    if (authHeader && authHeader.startsWith('Bearer scout_session_')) {
+      return authHeader.replace('Bearer scout_session_', '').trim();
+    }
+    return '';
+  };
+
+  // Scout Login Endpoint
+  app.post('/api/scouts/login', async (req, res) => {
+    try {
+      const { username, password } = req.body ?? {};
+      const result = await authenticateScout(String(username ?? ''), String(password ?? ''));
+      if (!result.success || !result.scout) {
+        return res.status(401).json({ error: result.error || 'Invalid credentials' });
+      }
+      res.json({
+        success: true,
+        scout: result.scout,
+        token: `scout_session_${result.scout.username}`,
+      });
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Login failed' });
+    }
+  });
+
+  // Get all scouts (Only Youroyyy)
+  app.get('/api/scouts', async (req, res) => {
+    try {
+      const caller = getScoutUsername(req);
+      if (caller.toLowerCase() !== MASTER_USERNAME.toLowerCase()) {
+        return res.status(403).json({ error: 'Forbidden: Only Youroyyy can view scout accounts' });
+      }
+      const scouts = await getAllScouts();
+      res.json({ scouts });
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to fetch scouts' });
+    }
+  });
+
+  // Create scout account (Only Youroyyy)
+  app.post('/api/scouts', async (req, res) => {
+    try {
+      const caller = getScoutUsername(req);
+      if (caller.toLowerCase() !== MASTER_USERNAME.toLowerCase()) {
+        return res.status(403).json({ error: 'Forbidden: Only Youroyyy can create scout accounts' });
+      }
+      const scout = await createScoutAccount({
+        username: req.body?.username,
+        password: req.body?.password,
+        displayName: req.body?.displayName,
+        role: req.body?.role,
+        notes: req.body?.notes,
+        createdBy: caller,
+      });
+      res.json({ success: true, scout });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Failed to create scout' });
+    }
+  });
+
+  // Update scout account (Only Youroyyy)
+  app.put('/api/scouts/:id', async (req, res) => {
+    try {
+      const caller = getScoutUsername(req);
+      if (caller.toLowerCase() !== MASTER_USERNAME.toLowerCase()) {
+        return res.status(403).json({ error: 'Forbidden: Only Youroyyy can edit scout accounts' });
+      }
+      const id = Number(req.params.id);
+      const scout = await updateScoutAccount(id, {
+        username: req.body?.username,
+        password: req.body?.password,
+        displayName: req.body?.displayName,
+        role: req.body?.role,
+        status: req.body?.status,
+        notes: req.body?.notes,
+        updatedBy: caller,
+      });
+      res.json({ success: true, scout });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Failed to update scout' });
+    }
+  });
+
+  // Delete scout account (Only Youroyyy)
+  app.delete('/api/scouts/:id', async (req, res) => {
+    try {
+      const caller = getScoutUsername(req);
+      if (caller.toLowerCase() !== MASTER_USERNAME.toLowerCase()) {
+        return res.status(403).json({ error: 'Forbidden: Only Youroyyy can delete scout accounts' });
+      }
+      const id = Number(req.params.id);
+      await deleteScoutAccount(id, caller);
+      res.json({ success: true });
+    } catch (error) {
+      res.status(400).json({ error: error instanceof Error ? error.message : 'Failed to delete scout' });
+    }
+  });
+
+  // Get scout activities (Only Youroyyy)
+  app.get('/api/scouts/activities', async (req, res) => {
+    try {
+      const caller = getScoutUsername(req);
+      if (caller.toLowerCase() !== MASTER_USERNAME.toLowerCase()) {
+        return res.status(403).json({ error: 'Forbidden: Only Youroyyy can view scout activities' });
+      }
+      const limit = Number(req.query.limit) || 200;
+      const username = typeof req.query.username === 'string' ? req.query.username : undefined;
+      const actionType = typeof req.query.actionType === 'string' ? req.query.actionType : undefined;
+      const activities = await getScoutActivities(limit, username, actionType);
+      res.json({ activities });
+    } catch (error) {
+      res.status(500).json({ error: error instanceof Error ? error.message : 'Failed to load activities' });
+    }
+  });
+
+  // Record scout activity (any logged in scout)
+  app.post('/api/scouts/activity', async (req, res) => {
+    try {
+      const { username, actionType, actionSummary, details } = req.body ?? {};
+      if (username && actionType && actionSummary) {
+        await recordScoutActivity(String(username), actionType, String(actionSummary), details);
+      }
+      res.json({ success: true });
+    } catch {
+      res.json({ success: false });
+    }
   });
 
   // Read-only public Roblox API proxy: expanding live catalog from background indexer (no DB read/write)

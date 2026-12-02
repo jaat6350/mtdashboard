@@ -231,6 +231,42 @@ export const savedComparisons = pgTable('saved_comparisons', {
   createdAt: timestamp('created_at').defaultNow().notNull(),
 });
 
+export const scoutAccounts = pgTable(
+  'scout_accounts',
+  {
+    id: serial('id').primaryKey(),
+    username: text('username').notNull().unique(),
+    password: text('password').notNull(),
+    displayName: text('display_name').notNull(),
+    role: text('role').notNull().default('scout'),
+    isMaster: boolean('is_master').notNull().default(false),
+    status: text('status').notNull().default('active'),
+    notes: text('notes'),
+    lastLoginAt: timestamp('last_login_at'),
+    createdBy: text('created_by').default('Youroyyy'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+    updatedAt: timestamp('updated_at').defaultNow().notNull(),
+  },
+  (table) => [index('scout_accounts_username_idx').on(table.username)]
+);
+
+export const scoutActivities = pgTable(
+  'scout_activities',
+  {
+    id: serial('id').primaryKey(),
+    scoutId: integer('scout_id').references(() => scoutAccounts.id, { onDelete: 'cascade' }),
+    username: text('username').notNull(),
+    actionType: text('action_type').notNull(),
+    actionSummary: text('action_summary').notNull(),
+    details: jsonb('details').$type<Record<string, unknown>>().default({}),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (table) => [
+    index('scout_activities_username_idx').on(table.username),
+    index('scout_activities_created_at_idx').on(table.createdAt),
+  ]
+);
+
 // Relations
 export const gamesRelations = relations(games, ({ many }) => ({
   snapshots: many(gameSnapshots),

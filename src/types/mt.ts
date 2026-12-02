@@ -349,4 +349,44 @@ export type NavSection =
   | 'collections'
   | 'recently-viewed'
   | 'settings'
-  | 'game-detail';
+  | 'game-detail'
+  | 'scouts';
+
+export interface ScoutAccount {
+  id: number;
+  username: string;
+  password: string;
+  displayName: string;
+  role: 'lead_scout' | 'scout' | 'senior_scout' | 'analyst';
+  isMaster: boolean;
+  status: 'active' | 'suspended';
+  notes: string | null;
+  lastLoginAt: string | null;
+  createdBy: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface ScoutActivity {
+  id: number;
+  scoutId?: number | null;
+  username: string;
+  actionType:
+    | 'login'
+    | 'search'
+    | 'view_game'
+    | 'watchlist_toggle'
+    | 'create_collection'
+    | 'add_to_collection'
+    | 'save_filter'
+    | 'save_note'
+    | 'delete_note'
+    | 'priority_search'
+    | 'create_scout'
+    | 'edit_scout'
+    | 'delete_scout';
+  actionSummary: string;
+  details?: Record<string, unknown>;
+  createdAt: string;
+}
+

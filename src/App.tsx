@@ -15,6 +15,7 @@ import { CompareView } from './views/CompareView';
 import { WatchlistView } from './views/WatchlistView';
 import { CollectionsView } from './views/CollectionsView';
 import { RecentlyViewedView, SettingsView } from './views/RecentlyViewedAndSettings';
+import { ScoutManagementView } from './views/ScoutManagementView';
 
 const WorkspaceShell: React.FC = () => {
   const {
@@ -111,6 +112,7 @@ const WorkspaceShell: React.FC = () => {
               {activeSection === 'collections' && <CollectionsView />}
               {activeSection === 'recently-viewed' && <RecentlyViewedView />}
               {activeSection === 'settings' && <SettingsView />}
+              {activeSection === 'scouts' && <ScoutManagementView />}
             </>
           )}
         </main>

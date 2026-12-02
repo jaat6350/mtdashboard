@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useMemo } from 'react';
 import {
   Bookmark,
   ChevronLeft,
@@ -12,6 +12,7 @@ import {
   History,
   LayoutDashboard,
   Settings,
+  Shield,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
@@ -49,7 +50,22 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
   mobileOpen,
   onCloseMobile,
 }) => {
-  const { activeSection, navigateTo, watchlist, compareGameIds } = useWorkspace();
+  const { activeSection, navigateTo, watchlist, compareGameIds, isLeadScout, scouts } =
+    useWorkspace();
+
+  const navItems = useMemo(() => {
+    if (isLeadScout) {
+      const list = [...NAV_ITEMS];
+      // Insert Scout Operations before settings
+      list.splice(list.length - 1, 0, {
+        id: 'scouts',
+        label: 'Scout Operations',
+        icon: Shield,
+      });
+      return list;
+    }
+    return NAV_ITEMS;
+  }, [isLeadScout]);
 
   const handleNav = (id: NavSection) => {
     navigateTo(id);
@@ -105,7 +121,7 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
 
       {/* Nav links */}
       <nav aria-label="Primary navigation" className="flex-1 overflow-y-auto px-2.5 py-3 space-y-0.5">
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const Icon = item.icon;
           const isActive =
             activeSection === item.id ||
@@ -115,6 +131,8 @@ export const SidebarNav: React.FC<SidebarNavProps> = ({
               ? watchlist.length
               : item.id === 'compare' && compareGameIds.length > 0
               ? compareGameIds.length
+              : item.id === 'scouts'
+              ? scouts.length
               : null;
 
           return (
