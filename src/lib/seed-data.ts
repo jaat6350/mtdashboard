@@ -647,17 +647,95 @@ function generateSnapshotsForSpec(
   return { snapshots, nextSnapId: snapId };
 }
 
-const GENRE_IMAGES: Record<string, string> = {
-  RPG: 'https://images.unsplash.com/photo-1538481199705-c710c4e965fc?w=600&auto=format&fit=crop&q=80',
-  Roleplay: 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=600&auto=format&fit=crop&q=80',
-  Simulation: 'https://images.unsplash.com/photo-1550745165-9bc0b252726f?w=600&auto=format&fit=crop&q=80',
-  Shooter: 'https://images.unsplash.com/photo-1542751110-97427bbecf20?w=600&auto=format&fit=crop&q=80',
-  Survival: 'https://images.unsplash.com/photo-1511512578047-dfb367046420?w=600&auto=format&fit=crop&q=80',
-  Strategy: 'https://images.unsplash.com/photo-1612287233002-91d0bc5367f0?w=600&auto=format&fit=crop&q=80',
-  Horror: 'https://images.unsplash.com/photo-1509198397868-475647b2a1e5?w=600&auto=format&fit=crop&q=80',
-  Fighting: 'https://images.unsplash.com/photo-1563089145-599997674d42?w=600&auto=format&fit=crop&q=80',
-  'Obby & Platformer': 'https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?w=600&auto=format&fit=crop&q=80',
-  Adventure: 'https://images.unsplash.com/photo-1607604276583-eef5d076aa5f?w=600&auto=format&fit=crop&q=80',
+const REAL_SEED_ARTWORK: Record<number, { iconUrl: string; thumbnailUrl: string }> = {
+  994732206: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-8c9483d381a2da30608e6b1bce490bef/256/256/Image/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-77b3430ced16006f6da18d6a77b95ea0/768/432/Image/Png/noFilter',
+  },
+  1686885941: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-2df2a2c51ae6a29b4d4463bf1c57c4f4/256/256/Image/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-f3c3525eae80b95f482790caca8ca2f9/768/432/Image/Png/noFilter',
+  },
+  6035872082: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-2ba234949f83552d6fd048d5e782e423/256/256/Image/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-d5afde5495056f523329ae96479de426/768/432/Image/Png/noFilter',
+  },
+  5750914919: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-33c1ef3d8d5e6fc7d50991e5390a7be1/256/256/Image/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-8c46e7676f51c08cdfbf775c1fc4fef4/768/432/Image/Png/noFilter',
+  },
+  6137321701: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-88edbd4c22e4a1b7ef17bb94d78ebde1/256/256/GameIcon12/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem1/Png/noFilter',
+  },
+  6412098311: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-88edbd4c22e4a1b7ef17bb94d78ebde1/256/256/GameIcon12/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem11/Png/noFilter',
+  },
+  6428910045: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-88edbd4c22e4a1b7ef17bb94d78ebde1/256/256/GameIcon10/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem3/Png/noFilter',
+  },
+  6450112290: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-26de3a6f3be928df6691f27dc32575c9/256/256/GameIcon7/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem8/Png/noFilter',
+  },
+  5890123341: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-88edbd4c22e4a1b7ef17bb94d78ebde1/256/256/GameIcon10/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem6/Png/noFilter',
+  },
+  4992018832: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-88edbd4c22e4a1b7ef17bb94d78ebde1/256/256/GameIcon5/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem2/Png/noFilter',
+  },
+  6478123901: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-26de3a6f3be928df6691f27dc32575c9/256/256/GameIcon6/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem5/Png/noFilter',
+  },
+  5129048821: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-26de3a6f3be928df6691f27dc32575c9/256/256/GameIcon2/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem9/Png/noFilter',
+  },
+  4412098765: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-26de3a6f3be928df6691f27dc32575c9/256/256/GameIcon2/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem6/Png/noFilter',
+  },
+  6491023488: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-88edbd4c22e4a1b7ef17bb94d78ebde1/256/256/GameIcon1/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem2/Png/noFilter',
+  },
+  4729103399: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-88edbd4c22e4a1b7ef17bb94d78ebde1/256/256/GameIcon12/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem1/Png/noFilter',
+  },
+  5401928374: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-26de3a6f3be928df6691f27dc32575c9/256/256/GameIcon11/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem12/Png/noFilter',
+  },
+  5920183746: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-26de3a6f3be928df6691f27dc32575c9/256/256/GameIcon7/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem5/Png/noFilter',
+  },
+  6201938475: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-26de3a6f3be928df6691f27dc32575c9/256/256/GameIcon4/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem3/Png/noFilter',
+  },
+  6510293841: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-88edbd4c22e4a1b7ef17bb94d78ebde1/256/256/GameIcon10/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem7/Png/noFilter',
+  },
+  3102938471: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-88edbd4c22e4a1b7ef17bb94d78ebde1/256/256/GameIcon12/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem1/Png/noFilter',
+  },
+  3592019283: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-26de3a6f3be928df6691f27dc32575c9/256/256/GameIcon4/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-980ef4b4b4639b6cfe29a484e537e847/768/432/GameMediaItem10/Png/noFilter',
+  },
+  3829104421: {
+    iconUrl: 'https://tr.rbxcdn.com/180DAY-2ba234949f83552d6fd048d5e782e423/256/256/Image/Png/noFilter',
+    thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-d5afde5495056f523329ae96479de426/768/432/Image/Png/noFilter',
+  },
 };
 
 export function buildSeedBundle(nowMs: number = Date.now()): SeedBundle {
@@ -667,7 +745,10 @@ export function buildSeedBundle(nowMs: number = Date.now()): SeedBundle {
 
   SEED_SPECS.forEach((spec, idx) => {
     const id = idx + 1;
-    const imgUrl = GENRE_IMAGES[spec.genre] ?? GENRE_IMAGES['RPG'];
+    const artwork = REAL_SEED_ARTWORK[spec.universeId] ?? {
+      iconUrl: 'https://tr.rbxcdn.com/180DAY-8c9483d381a2da30608e6b1bce490bef/256/256/Image/Png/noFilter',
+      thumbnailUrl: 'https://tr.rbxcdn.com/180DAY-77b3430ced16006f6da18d6a77b95ea0/768/432/Image/Png/noFilter',
+    };
     games.push({
       id,
       universeId: spec.universeId,
@@ -685,8 +766,8 @@ export function buildSeedBundle(nowMs: number = Date.now()): SeedBundle {
       likes: spec.likes,
       dislikes: spec.dislikes,
       maxPlayers: spec.maxPlayers,
-      iconUrl: imgUrl,
-      thumbnailUrl: imgUrl,
+      iconUrl: artwork.iconUrl,
+      thumbnailUrl: artwork.thumbnailUrl,
       robloxUrl: `https://www.roblox.com/games/${spec.rootPlaceId}`,
       createdAt: new Date(nowMs - spec.createdDaysAgo * 24 * 3600_000).toISOString(),
       updatedAt: new Date(nowMs - spec.updatedDaysAgo * 24 * 3600_000).toISOString(),

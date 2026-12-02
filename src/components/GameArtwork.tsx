@@ -37,7 +37,14 @@ export const GameArtwork: React.FC<GameArtworkProps> = ({
   className = '',
 }) => {
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
-  const src = variant === 'banner' ? thumbnailUrl || iconUrl : iconUrl || thumbnailUrl;
+  const primarySrc = variant === 'banner' ? thumbnailUrl || iconUrl : iconUrl || thumbnailUrl;
+  const secondarySrc = variant === 'banner' ? iconUrl : thumbnailUrl;
+  const activeSrc =
+    failedSrc === primarySrc
+      ? secondarySrc && secondarySrc !== primarySrc
+        ? secondarySrc
+        : null
+      : primarySrc;
   const [c1, c2] = GENRE_ACCENTS[genre] ?? ['#8B7CFF', '#1E293B'];
 
   const initials = name
@@ -47,13 +54,13 @@ export const GameArtwork: React.FC<GameArtworkProps> = ({
     .map((w) => w[0]?.toUpperCase() ?? '')
     .join('');
 
-  if (src && failedSrc !== src) {
+  if (activeSrc && failedSrc !== activeSrc) {
     return (
       <img
-        src={src}
+        src={activeSrc}
         alt={`${name} ${variant === 'banner' ? 'thumbnail' : 'icon'}`}
         referrerPolicy="no-referrer"
-        onError={() => setFailedSrc(src)}
+        onError={() => setFailedSrc(activeSrc)}
         className={`object-cover bg-[var(--mt-elevated)] ${className}`}
       />
     );
